@@ -1,43 +1,84 @@
-<svg class="carte-svg" viewBox="0 0 610 600" role="group" aria-label="Carte des membres par ville">
-  <path class="pays" [attr.d]="contour" />
-  <path class="pays" [attr.d]="corse" />
+<div class="cadre" [style.--duree-camera.ms]="dureeCamera" [style.--duree-fondu.ms]="dureeFondu"
+  (keydown.escape)="retour(); listeVilles.focus()">
+  <button #boutonRetour class="retour bouton bouton-doux" type="button"
+    [hidden]="!groupeOuvert && !villeChoisie && !vueVille"
+    (click)="retour(); listeVilles.focus()">
+    ← Retour sur la carte
+  </button>
 
-  @for (point of pointsSurCarte(); track point.ville) {
-    <g
-      class="point"
-      role="button"
-      tabindex="0"
-      [class.actif]="point.ville === villeChoisie"
-      [attr.aria-pressed]="point.ville === villeChoisie"
-      [attr.aria-label]="point.ville + ' · ' + point.nombre + (point.nombre === 1 ? ' membre' : ' membres')"
-      [attr.transform]="'translate(' + point.x + ' ' + point.y + ')'"
-      (click)="villeSelectionnee.emit(point.ville)"
-      (keydown.enter)="villeSelectionnee.emit(point.ville)"
-      (keydown.space)="$event.preventDefault(); villeSelectionnee.emit(point.ville)"
-    >
-      <circle class="halo" [attr.r]="point.rayon + 9" />
-      <circle class="coeur" [attr.r]="point.rayon" />
-      <g class="etiquette" transform="translate(0 -30)" aria-hidden="true">
-        <rect x="-62" y="-15" width="124" height="28" rx="14" />
-        <text text-anchor="middle" y="4">{{ point.ville }} · {{ point.nombre }}</text>
+  <div [attr.inert]="villeChoisie || vueVille ? '' : null">
+    <svg class="carte-svg" viewBox="0 0 610 600" role="group" aria-label="Carte des membres par ville"
+      [class.ville-active]="pointActif" [style.--sillage-zoom]="echelle"
+      [style.--camera-x.px]="-origine.x" [style.--camera-y.px]="-origine.y">
+      <g class="camera">
+        <path class="pays" [attr.d]="contour" />
+        <path class="pays" [attr.d]="corse" />
+
+        @for (groupe of pointsVisibles(); track groupe[0].ville; let index = $index) {
+          @let point = groupe[0];
+          @let multiple = groupe.length > 1;
+          @let actif = point === pointActif;
+          @let x = point.x * echelle - origine.x;
+          @let libelle = point.ville + ' · ' + point.nombre + (point.nombre === 1 ? ' membre' : ' membres');
+          <g class="point" role="button" tabindex="0" [class.actif]="actif"
+            [attr.aria-label]="multiple ? 'Agrandir le groupe de ' + groupe.length + ' villes autour de ' + point.ville : libelle"
+            [attr.transform]="'translate(' + point.x + ' ' + point.y + ')'"
+            (click)="ouvrir(groupe)" (keydown.enter)="ouvrir(groupe)"
+            (keydown.space)="$event.preventDefault(); ouvrir(groupe)">
+            <g class="contre-echelle" [style.--delai.ms]="groupeOuvert ? 0 : index * 35">
+              <circle r="20" fill="transparent" />
+              @if (actif) {
+                <circle class="halo" [attr.r]="point.rayon + 3" />
+              }
+              <circle class="coeur" [attr.r]="multiple ? 16 : point.rayon" />
+              @if (multiple) {
+                <text class="nombre" text-anchor="middle" dy=".35em">{{ groupe.length }}</text>
+              } @else {
+                <text class="etiquette" [attr.text-anchor]="x < 145 ? 'start' : x > 465 ? 'end' : 'middle'"
+                  y="-24">{{ libelle }}</text>
+              }
+            </g>
+          </g>
+        }
       </g>
-    </g>
-  }
-</svg>
+    </svg>
+  </div>
 
-@if (villes.length > 0) {
-  <label class="choix-ville">
-    <span>Explorer par ville</span>
-    <select
-      #listeVilles
-      class="champ-select"
-      [value]="villeChoisie"
-      (change)="villeSelectionnee.emit(listeVilles.value)"
-    >
-      <option value="">Choisir une ville</option>
-      @for (ville of villes; track ville.ville) {
-        <option [value]="ville.ville">{{ ville.ville }} ({{ ville.nombre }})</option>
+  @if (vueVille; as vue) {
+    <section class="liste-ville" [class.sortie]="sortie"
+      [attr.inert]="sortie ? '' : null" [attr.aria-label]="'Membres à ' + vue.ville">
+      <header class="liste-entete">
+        <h3>{{ vue.ville }}</h3>
+        <span>{{ vue.membres.length }} {{ vue.membres.length === 1 ? 'membre' : 'membres' }}</span>
+      </header>
+      @if (vue.membres.length) {
+        <ul class="liste-corps" tabindex="0" aria-label="Liste des membres">
+          @for (membre of vue.membres; track membre.id; let index = $index) {
+            <li [style.--delai.ms]="(index < 10 ? index : 10) * 22">
+              <a class="membre" routerLink="/annuaire" [queryParams]="{ membre: membre.id }">
+                <app-avatar [initiales]="initiales(membre.prenom, membre.nom)" taille="petit" aria-hidden="true" />
+                <span>{{ membre.prenom }} {{ membre.nom }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="etat-vide">Aucun membre dans cette ville.</p>
       }
-    </select>
-  </label>
-}
+      <footer class="liste-actions">
+        <a class="lien-texte" routerLink="/annuaire" [queryParams]="{ ville: vue.ville }">Ouvrir dans l’annuaire</a>
+      </footer>
+    </section>
+  }
+</div>
+
+<label class="choix-ville">
+  <span>Explorer par ville</span>
+  <select #listeVilles class="champ-select" [value]="villeChoisie"
+    (change)="villeSelectionnee.emit(listeVilles.value)">
+    <option value="">Choisir une ville</option>
+    @for (ville of villes; track ville.ville) {
+      <option [value]="ville.ville">{{ ville.ville }} ({{ ville.nombre }})</option>
+    }
+  </select>
+</label>

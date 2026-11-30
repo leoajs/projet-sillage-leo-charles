@@ -1,14 +1,13 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of, Subscription } from 'rxjs';
-import { Avatar } from '../../composants/avatar/avatar';
 import { CarteEvenement } from '../../composants/carte-evenement/carte-evenement';
 import { LienProfil } from '../../composants/lien-profil/lien-profil';
 import { CarteFrance, VilleMembres } from '../../composants/carte-france/carte-france';
 import { Evenement, MonInscription } from '../../modeles/evenement';
 import { Sujet } from '../../modeles/forum';
 import { Utilisateur } from '../../modeles/utilisateur';
-import { datePublication, initiales, messageErreur, normaliserVille, teinteAvatar } from '../../outils/format';
+import { datePublication, messageErreur, normaliserVille } from '../../outils/format';
 import { EvenementService } from '../../services/evenement.service';
 import { ForumService } from '../../services/forum.service';
 import { SessionService } from '../../services/session.service';
@@ -16,7 +15,7 @@ import { UtilisateurService } from '../../services/utilisateur.service';
 
 @Component({
   selector: 'app-tableau-de-bord',
-  imports: [RouterLink, Avatar, CarteFrance, CarteEvenement, LienProfil],
+  imports: [RouterLink, CarteFrance, CarteEvenement, LienProfil],
   templateUrl: './tableau-de-bord.html',
   styleUrl: './tableau-de-bord.scss',
 })
@@ -68,8 +67,6 @@ export class TableauDeBord implements OnInit, OnDestroy {
   erreurForum = signal('');
 
   datePublication = datePublication;
-  initiales = initiales;
-  teinteAvatar = teinteAvatar;
 
   ngOnInit(): void {
     this.chargerCommunaute();

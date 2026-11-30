@@ -18,36 +18,9 @@
       <app-carte-france
         [villes]="villes()"
         [villeChoisie]="villeChoisie()"
+        [membres]="membresVille()"
         (villeSelectionnee)="villeChoisie.set($event)"
       />
-      @if (villeChoisie(); as ville) {
-        <div class="membres-ville">
-          <div class="entete-ville" aria-live="polite">
-            <h3>{{ ville }}</h3>
-            <span class="compteur">{{ membresVille().length }} {{ membresVille().length === 1 ? 'membre' : 'membres' }}</span>
-          </div>
-          <ul class="apercu-membres">
-            @for (membre of membresVille().slice(0, 3); track membre.id) {
-              <li>
-                <app-lien-profil [userId]="membre.id">
-                  <span class="pastille-membre">
-                    <app-avatar
-                      [initiales]="initiales(membre.prenom, membre.nom)"
-                      [teinte]="teinteAvatar(membre.id)"
-                      taille="petit"
-                      aria-hidden="true"
-                    />
-                    {{ membre.prenom }} {{ membre.nom }}
-                  </span>
-                </app-lien-profil>
-              </li>
-            }
-          </ul>
-          <a class="lien-texte lien-annuaire" routerLink="/annuaire" [queryParams]="{ ville: ville }">
-            Voir les membres à {{ ville }}
-          </a>
-        </div>
-      }
     }
   </section>
 
