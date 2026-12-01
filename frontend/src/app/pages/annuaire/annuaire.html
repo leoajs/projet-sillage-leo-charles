@@ -4,9 +4,11 @@
       <input
         class="champ-recherche"
         type="search"
-        placeholder="Rechercher un nom, une ville…"
+        placeholder="Nom, ville, poste ou entreprise…"
+        aria-label="Rechercher par nom, ville, poste ou entreprise"
+        [disabled]="chargement() || !!erreur()"
         [ngModel]="recherche()"
-        (ngModelChange)="recherche.set($event)"
+        (ngModelChange)="changerRecherche($event)"
       />
       <select class="champ-select" aria-label="Filtrer par ville" [ngModel]="villeChoisie()" (ngModelChange)="changerVille($event)">
         <option value="">Toutes les villes</option>
@@ -16,12 +18,12 @@
       </select>
     </div>
 
-    @if (erreur()) {
-      <p class="message-erreur">{{ erreur() }}</p>
-    }
-
-    @if (chargement()) {
-      <p class="etat-vide">Chargement de l'annuaire…</p>
+    @if (erreur() || erreurRecherche()) {
+      <p class="message-erreur" role="alert">{{ erreur() || erreurRecherche() }}</p>
+    } @else if (chargement()) {
+      <p class="etat-vide" role="status">Chargement de l’annuaire…</p>
+    } @else if (rechercheEnCours()) {
+      <p class="etat-vide" role="status">Recherche en cours…</p>
     } @else if (membresAffiches().length === 0) {
       <p class="etat-vide">Aucun membre ne correspond à ta recherche.</p>
     } @else {

@@ -3,6 +3,7 @@
 }
 
 .carte-evenement {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -64,6 +65,19 @@
   span {
     color: var(--texte-doux);
   }
+}
+
+// Le lien du titre couvre la carte. Les actions gardent leur propre zone de clic.
+.lien-fiche::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.actions a,
+.actions app-actions-inscription {
+  position: relative;
+  z-index: 1;
 }
 
 .info {

@@ -55,10 +55,12 @@
         <ul class="liste-corps" tabindex="0" aria-label="Liste des membres">
           @for (membre of vue.membres; track membre.id; let index = $index) {
             <li [style.--delai.ms]="(index < 10 ? index : 10) * 22">
-              <a class="membre" routerLink="/annuaire" [queryParams]="{ membre: membre.id }">
-                <app-avatar [initiales]="initiales(membre.prenom, membre.nom)" taille="petit" aria-hidden="true" />
-                <span>{{ membre.prenom }} {{ membre.nom }}</span>
-              </a>
+              <app-lien-profil [userId]="membre.id">
+                <span class="membre">
+                  <app-avatar [initiales]="initiales(membre.prenom, membre.nom)" taille="petit" aria-hidden="true" />
+                  <span>{{ membre.prenom }} {{ membre.nom }}</span>
+                </span>
+              </app-lien-profil>
             </li>
           }
         </ul>

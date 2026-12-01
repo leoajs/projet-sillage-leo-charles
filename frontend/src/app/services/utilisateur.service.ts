@@ -8,8 +8,8 @@ export class UtilisateurService {
   private http = inject(HttpClient);
 
   // GET /users : l'annuaire des comptes actifs
-  lister(): Observable<Utilisateur[]> {
-    return this.http.get<Utilisateur[]>('/users');
+  lister(recherche = ''): Observable<Utilisateur[]> {
+    return this.http.get<Utilisateur[]>('/users', { params: recherche ? { q: recherche } : {} });
   }
 
   consulter(userId: number): Observable<Utilisateur> {

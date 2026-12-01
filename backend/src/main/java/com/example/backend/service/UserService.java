@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -77,8 +78,17 @@ public class UserService {
         }
     }
 
-    public List<UserResponseDto> getAllUsers() {
-        return userRepository.findByStatut(StatutUser.ACTIF).stream()
+    public List<UserResponseDto> getAllUsers(String recherche) {
+        String texte = recherche.strip().toLowerCase(Locale.ROOT);
+        if (texte.isEmpty()) {
+            return userRepository.findByStatut(StatutUser.ACTIF).stream()
+                    .map(this::toResponseDto)
+                    .toList();
+        }
+
+        // Les caractères saisis restent littéraux, même quand ils ont un sens spécial pour LIKE.
+        String motif = "%" + texte.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        return userRepository.rechercherDansAnnuaire(StatutUser.ACTIF, motif).stream()
                 .map(this::toResponseDto)
                 .toList();
     }
