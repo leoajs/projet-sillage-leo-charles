@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { Utilisateur } from '../../modeles/utilisateur';
 import { initiales, normaliserVille } from '../../outils/format';
 import { Avatar } from '../avatar/avatar';
+import { LienProfil } from '../lien-profil/lien-profil';
 
 // Nombre de membres dans une ville
 export interface VilleMembres {
@@ -60,7 +61,7 @@ interface PointVille extends VilleMembres {
 
 @Component({
   selector: 'app-carte-france',
-  imports: [Avatar, RouterLink],
+  imports: [Avatar, LienProfil, RouterLink],
   templateUrl: './carte-france.html',
   styleUrl: './carte-france.scss',
 })
