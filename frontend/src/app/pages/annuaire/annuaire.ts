@@ -1,7 +1,7 @@
 import { Component, ElementRef, Injector, OnDestroy, OnInit, ViewChild, afterNextRender, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
-import { forkJoin, Subscription } from 'rxjs';
+import { forkJoin, Subscription, switchMap, timer } from 'rxjs';
 import { Avatar } from '../../composants/avatar/avatar';
 import { Experience, Formation, Utilisateur } from '../../modeles/utilisateur';
 import { initiales, messageErreur, normaliserVille, teinteAvatar } from '../../outils/format';
@@ -23,10 +23,14 @@ export class Annuaire implements OnInit, OnDestroy {
   private requeteProfil?: Subscription;
   private requeteMembres?: Subscription;
   private suiviAdresse?: Subscription;
+  private requeteRecherche?: Subscription;
   @ViewChild('ficheProfil') ficheProfil?: ElementRef<HTMLElement>;
 
   membres = signal<Utilisateur[]>([]);
   recherche = signal('');
+  resultatsRecherche = signal<Utilisateur[] | null>(null);
+  rechercheEnCours = signal(false);
+  erreurRecherche = signal('');
   villeChoisie = signal('');
   chargement = signal(true);
   erreur = signal('');
@@ -53,15 +57,10 @@ export class Annuaire implements OnInit, OnDestroy {
     return [...villes.values()].sort((a, b) => a.localeCompare(b, 'fr'));
   });
 
-  // Recherche par nom ou ville, faite dans le navigateur
   membresAffiches = computed(() => {
-    const texte = this.recherche().trim().toLowerCase();
     const ville = normaliserVille(this.villeChoisie());
-    return this.membres().filter((membre) => {
-      const nomComplet = `${membre.prenom} ${membre.nom} ${membre.ville ?? ''}`.toLowerCase();
-      return (!texte || nomComplet.includes(texte))
-        && (!ville || normaliserVille(membre.ville ?? '') === ville);
-    });
+    const membres = this.resultatsRecherche() ?? this.membres();
+    return ville ? membres.filter(membre => normaliserVille(membre.ville ?? '') === ville) : membres;
   });
 
   // L'expérience sans date de fin est le poste actuel
@@ -86,6 +85,7 @@ export class Annuaire implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.requeteMembres?.unsubscribe();
+    this.requeteRecherche?.unsubscribe();
     this.suiviAdresse?.unsubscribe();
     this.requeteProfil?.unsubscribe();
   }
@@ -97,15 +97,47 @@ export class Annuaire implements OnInit, OnDestroy {
     const ville = this.villes().find((nom) => normaliserVille(nom) === villeDemandee);
 
     this.membreDemande.set(membre?.id ?? null);
-    this.recherche.set('');
+    this.changerRecherche('');
     this.villeChoisie.set(membre ? '' : ville ?? '');
     const profil = membre ?? this.membresAffiches()[0] ?? null;
     this.choisir(profil);
     if (membre) this.faireDefilerVers(membre.id);
   }
 
+  changerRecherche(valeur: string): void {
+    this.requeteRecherche?.unsubscribe();
+    this.recherche.set(valeur);
+    this.erreurRecherche.set('');
+
+    const texte = valeur.trim();
+    this.rechercheEnCours.set(texte !== '');
+    if (!texte) {
+      this.resultatsRecherche.set(null);
+      return;
+    }
+
+    // Annule la requête précédente dès que la saisie change.
+    this.requeteRecherche = timer(250).pipe(
+      switchMap(() => this.utilisateurService.lister(texte)),
+    ).subscribe({
+      next: (membres) => {
+        this.resultatsRecherche.set(membres);
+        this.rechercheEnCours.set(false);
+        if (!this.membresAffiches().some(membre => membre.id === this.selection()?.id)) {
+          this.choisir(null);
+        }
+      },
+      error: (erreur) => {
+        this.rechercheEnCours.set(false);
+        this.erreurRecherche.set(messageErreur(erreur, "Impossible d’effectuer la recherche."));
+      },
+    });
+  }
+
   changerVille(ville: string): void {
     this.villeChoisie.set(ville);
+    if (this.rechercheEnCours() || this.erreurRecherche()) return;
+
     const membres = this.membresAffiches();
     if (!membres.some((membre) => membre.id === this.selection()?.id)) {
       this.choisir(membres[0] ?? null);
